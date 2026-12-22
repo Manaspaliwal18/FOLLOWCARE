@@ -32,14 +32,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab, ref
   }, [department, refreshTrigger]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Page Title & Department Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Follow-up Automation Dashboard
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-brand-700 mb-1"><span className="w-2 h-2 rounded-full bg-[#65a889]"/> Alokik Hospital · Care Operations</div>
+          <h2 className="text-2xl md:text-[28px] font-bold text-slate-900 tracking-tight">
+            Follow-up Overview
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500 mt-1">
             Real-time tracking of automated reminders, patient confirmations, and human callback triage
           </p>
         </div>
@@ -49,7 +50,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab, ref
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="bg-white border border-slate-200 text-xs font-semibold text-slate-700 py-2 pl-3 pr-8 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="bg-white border border-[#dce7e2] text-xs font-semibold text-slate-700 py-2.5 pl-3 pr-8 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="">All Hospital Departments</option>
               <option value="Cardiology">Cardiology</option>
@@ -62,7 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigateTab, ref
 
           <button
             onClick={fetchMetrics}
-            className="p-2 bg-white border border-slate-200 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+            className="p-2.5 bg-white border border-[#dce7e2] rounded-xl text-slate-600 hover:text-brand-700 hover:bg-brand-50 transition-colors shadow-sm"
             title="Refresh Metrics"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />

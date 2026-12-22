@@ -5,6 +5,7 @@
 *.sqlite
 *.sqlite3
 followcare.db*
+backups/
 
 # Environment and secrets
 .env

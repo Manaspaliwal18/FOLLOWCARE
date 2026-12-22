@@ -15,6 +15,9 @@ class RescheduleRequest(BaseModel):
     new_prescribed_date: date
     reason: Optional[str] = None
 
+class NoShowRequest(BaseModel):
+    reason: Optional[str] = None
+
 def enrich_followup_response(flw) -> FollowUpResponse:
     return FollowUpResponse(
         id=flw.id,
@@ -25,6 +28,9 @@ def enrich_followup_response(flw) -> FollowUpResponse:
         prescribed_followup_date=flw.prescribed_followup_date,
         status=flw.status,
         manual_call_avoided=flw.manual_call_avoided,
+        attendance_status=flw.attendance_status,
+        checked_in_at=flw.checked_in_at,
+        checked_in_by_user_id=flw.checked_in_by_user_id,
         internal_notes=flw.internal_notes,
         created_at=flw.created_at,
         updated_at=flw.updated_at,
@@ -156,3 +162,40 @@ def update_followup(
             detail=f"Follow-up with ID '{followup_id}' not found"
         )
     return enrich_followup_response(flw)
+
+@router.post("/{followup_id}/check-in", response_model=FollowUpResponse)
+def check_in_followup(
+    followup_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        flw = FollowUpService.check_in_patient(
+            db=db,
+            followup_id=followup_id,
+            user_id=current_user.id,
+            user_email=current_user.email
+        )
+        return enrich_followup_response(flw)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+@router.post("/{followup_id}/no-show", response_model=FollowUpResponse)
+def mark_followup_no_show(
+    followup_id: str,
+    payload: Optional[NoShowRequest] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        reason = payload.reason if payload else None
+        flw = FollowUpService.mark_no_show(
+            db=db,
+            followup_id=followup_id,
+            reason=reason,
+            user_id=current_user.id,
+            user_email=current_user.email
+        )
+        return enrich_followup_response(flw)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

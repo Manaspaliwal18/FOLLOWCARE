@@ -1,11 +1,17 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+import os
+import secrets
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.core.config import settings
 from app.core.database import engine, Base, SessionLocal
+from app.db.migrations import upgrade_schema
 from app.models.user import User
 from app.core.security import hash_password
 from app.api.v1.router import api_router
@@ -22,16 +28,18 @@ def seed_default_users():
     db = SessionLocal()
     try:
         if db.query(User).count() == 0:
+            admin_password = secrets.token_urlsafe(18)
+            staff_password = secrets.token_urlsafe(18)
             admin_user = User(
                 email="admin@hospital.com",
-                hashed_password=hash_password("Admin@123"),
+                hashed_password=hash_password(admin_password),
                 full_name="Hospital Administrator",
                 role="ADMIN",
                 is_active=True
             )
             staff_user = User(
                 email="staff@hospital.com",
-                hashed_password=hash_password("Staff@123"),
+                hashed_password=hash_password(staff_password),
                 full_name="Staff Coordinator",
                 role="STAFF",
                 is_active=True
@@ -39,7 +47,11 @@ def seed_default_users():
             db.add(admin_user)
             db.add(staff_user)
             db.commit()
-            logger.info("Seeded default users: admin@hospital.com and staff@hospital.com")
+            logger.warning(
+                "First-run credentials (change after login): admin@hospital.com / %s; staff@hospital.com / %s",
+                admin_password,
+                staff_password,
+            )
     finally:
         db.close()
 
@@ -61,6 +73,9 @@ scheduler = BackgroundScheduler()
 async def lifespan(app: FastAPI):
     # Startup
     logger.info("Initializing FollowCare platform...")
+    applied_migrations = upgrade_schema(engine)
+    if applied_migrations:
+        logger.info("Applied local database migrations: %s", ", ".join(applied_migrations))
     seed_default_users()
     scheduler.add_job(scheduled_check_due_followups, "interval", hours=1, id="followup_check")
     scheduler.start()
@@ -82,6 +97,8 @@ ALLOWED_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
 ]
 
 app.add_middleware(
@@ -97,11 +114,38 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["Health"])
 def health_check():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:
+        logger.exception("Database health check failed")
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,
+        "hospital": settings.HOSPITAL_NAME,
         "database": "sqlite_connected"
     }
+
+# Offline Single-Port Frontend Serving (when frontend/dist exists)
+dist_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist"))
+if os.path.exists(dist_dir) and os.path.isdir(dist_dir):
+    assets_dir = os.path.join(dist_dir, "assets")
+    if os.path.exists(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa_frontend(full_path: str):
+        if full_path.startswith("api") or full_path.startswith("docs") or full_path.startswith("openapi.json"):
+            raise HTTPException(status_code=404, detail="API route not found")
+        requested_file = os.path.realpath(os.path.join(dist_dir, full_path))
+        dist_real = os.path.realpath(dist_dir)
+        if full_path and requested_file.startswith(dist_real + os.sep) and os.path.isfile(requested_file):
+            return FileResponse(requested_file)
+        index_file = os.path.join(dist_dir, "index.html")
+        if os.path.exists(index_file):
+            return FileResponse(index_file)
+        raise HTTPException(status_code=404, detail="Index not found")
 
 if __name__ == "__main__":
     import uvicorn

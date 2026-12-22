@@ -63,6 +63,33 @@ export const FollowUpList: React.FC<FollowUpListProps> = ({
     }
   };
 
+  const handleCheckIn = async (followUp: FollowUp) => {
+    try {
+      await apiClient.checkInFollowUp(followUp.id);
+      setActionMessage(`Patient ${followUp.patient_name} marked as CHECKED-IN at reception.`);
+      setTimeout(() => setActionMessage(null), 4000);
+      fetchFollowUps();
+      onRefreshStats();
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.detail || 'Failed to check in patient');
+    }
+  };
+
+  const handleMarkNoShow = async (followUp: FollowUp) => {
+    if (!window.confirm(`Mark ${followUp.patient_name} as NO-SHOW for this follow-up?`)) return;
+    try {
+      await apiClient.markNoShowFollowUp(followUp.id, 'Patient did not arrive');
+      setActionMessage(`Patient ${followUp.patient_name} recorded as NO-SHOW.`);
+      setTimeout(() => setActionMessage(null), 4000);
+      fetchFollowUps();
+      onRefreshStats();
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.detail || 'Failed to mark no-show');
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Toast Alert */}
@@ -116,8 +143,11 @@ export const FollowUpList: React.FC<FollowUpListProps> = ({
             <option value="PENDING">Pending Reminder</option>
             <option value="REMINDER_SENT">Reminder Sent</option>
             <option value="CONFIRMED">Confirmed Visit</option>
+            <option value="CHECKED_IN">Checked-In (Attended)</option>
+            <option value="NO_SHOW">No-Show</option>
             <option value="CALLBACK_REQUESTED">Callback Requested</option>
             <option value="RESCHEDULE_REQUESTED">Reschedule Requested</option>
+            <option value="RESCHEDULED">Rescheduled</option>
             <option value="COMPLETED">Completed</option>
           </select>
 
@@ -198,20 +228,39 @@ export const FollowUpList: React.FC<FollowUpListProps> = ({
                           <span className="text-slate-400 text-xs">No</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right space-x-2">
+                      <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
                         {flw.status === 'PENDING' && (
                           <button
                             onClick={() => handleManualReminder(flw)}
-                            className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                            className="inline-flex items-center space-x-1 px-2 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
                             title="Dispatch Reminder Now"
                           >
                             <Send className="w-3.5 h-3.5" />
-                            <span>Remind Now</span>
+                            <span>Remind</span>
+                          </button>
+                        )}
+                        {flw.status !== 'CHECKED_IN' && flw.status !== 'CANCELLED' && flw.status !== 'RESCHEDULED' && (
+                          <button
+                            onClick={() => handleCheckIn(flw)}
+                            className="inline-flex items-center space-x-1 px-2 py-1 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors"
+                            title="Patient arrived at reception"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Check-In</span>
+                          </button>
+                        )}
+                        {flw.status !== 'CHECKED_IN' && flw.status !== 'NO_SHOW' && flw.status !== 'CANCELLED' && flw.status !== 'RESCHEDULED' && (
+                          <button
+                            onClick={() => handleMarkNoShow(flw)}
+                            className="inline-flex items-center space-x-1 px-2 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                            title="Mark patient as No-Show"
+                          >
+                            <span>No-Show</span>
                           </button>
                         )}
                         <button
                           onClick={() => onOpenSimulatorForFollowUp(flw.id)}
-                          className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors"
+                          className="inline-flex items-center space-x-1 px-2 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors"
                           title="Open in WhatsApp Simulator"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />

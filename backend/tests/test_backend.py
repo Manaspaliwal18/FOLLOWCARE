@@ -60,6 +60,12 @@ def test_health_check():
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
 
+def test_spa_frontend_served_from_root():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers.get("content-type", "")
+    assert "FollowCare" in response.text or "vite" in response.text.lower() or "root" in response.text
+
 def test_unauthenticated_request_rejected():
     # Without Auth headers, endpoints must reject with 401 Unauthorized
     response = client.get("/api/v1/patients")
@@ -257,3 +263,193 @@ def test_stop_unsubscribes_patient():
 
     patient_detail = client.get(f"/api/v1/patients/{p['id']}", headers=AUTH_HEADERS).json()
     assert patient_detail["consents"][0]["consent_status"] == "REVOKED"
+
+def test_check_in_and_no_show_endpoints():
+    p = client.post("/api/v1/patients", json={
+        "full_name": "Reception CheckIn Patient",
+        "phone_number": "+91-98888-66666",
+        "doctor_name": "Dr. Patel",
+        "department": "Pediatrics",
+        "communication_consent": True
+    }, headers=AUTH_HEADERS).json()
+
+    flw = client.post("/api/v1/follow-ups", json={
+        "patient_id": p["id"],
+        "doctor_name": "Dr. Patel",
+        "department": "Pediatrics",
+        "prescribed_followup_date": date.today().isoformat()
+    }, headers=AUTH_HEADERS).json()
+
+    # Test physical check-in
+    checkin_res = client.post(f"/api/v1/follow-ups/{flw['id']}/check-in", headers=AUTH_HEADERS)
+    assert checkin_res.status_code == 200
+    c_data = checkin_res.json()
+    assert c_data["status"] == "CHECKED_IN"
+    assert c_data["attendance_status"] == "ATTENDED"
+    assert c_data["checked_in_at"] is not None
+
+    # Create a 2nd follow-up to test no-show
+    flw2 = client.post("/api/v1/follow-ups", json={
+        "patient_id": p["id"],
+        "doctor_name": "Dr. Patel",
+        "department": "Pediatrics",
+        "prescribed_followup_date": date.today().isoformat()
+    }, headers=AUTH_HEADERS).json()
+
+    noshow_res = client.post(f"/api/v1/follow-ups/{flw2['id']}/no-show", json={"reason": "Unreachable"}, headers=AUTH_HEADERS)
+    assert noshow_res.status_code == 200
+    n_data = noshow_res.json()
+    assert n_data["status"] == "NO_SHOW"
+    assert n_data["attendance_status"] == "NO_SHOW"
+
+def test_system_status_and_outbox_endpoints():
+    status_res = client.get("/api/v1/system/status", headers=AUTH_HEADERS)
+    assert status_res.status_code == 200
+    s_data = status_res.json()
+    assert s_data["hospital_name"] == "Alokik Hospital"
+    assert s_data["hospital_timezone"] == "Asia/Kolkata"
+
+    outbox_res = client.get("/api/v1/simulator/outbox", headers=AUTH_HEADERS)
+    assert outbox_res.status_code == 200
+    assert isinstance(outbox_res.json(), list)
+
+    flush_res = client.post("/api/v1/simulator/outbox/flush?force=true", headers=AUTH_HEADERS)
+    assert flush_res.status_code == 200
+    assert "dispatched" in flush_res.json()
+
+def test_password_change_requires_current_password_and_new_password_works():
+    changed = client.post("/api/v1/auth/change-password", json={
+        "current_password": "Admin@123",
+        "new_password": "Alokik-Hospital-Admin-2026!"
+    }, headers=AUTH_HEADERS)
+    assert changed.status_code == 204
+
+    old_login = client.post("/api/v1/auth/login", json={
+        "email": "admin@hospital.com", "password": "Admin@123"
+    })
+    new_login = client.post("/api/v1/auth/login", json={
+        "email": "admin@hospital.com", "password": "Alokik-Hospital-Admin-2026!"
+    })
+    assert old_login.status_code == 401
+    assert new_login.status_code == 200
+
+def test_scheduler_settings_persist_and_disable_automatic_runs():
+    patient = client.post("/api/v1/patients", json={
+        "full_name": "Settings Test Patient",
+        "phone_number": "+91-98888-77777",
+        "doctor_name": "Dr. Roy",
+        "department": "Cardiology",
+        "communication_consent": True
+    }, headers=AUTH_HEADERS).json()
+    client.post("/api/v1/follow-ups", json={
+        "patient_id": patient["id"],
+        "doctor_name": "Dr. Roy",
+        "department": "Cardiology",
+        "prescribed_followup_date": date.today().isoformat()
+    }, headers=AUTH_HEADERS)
+
+    saved = client.put("/api/v1/scheduler/config", json={
+        "remind_on_due_date": False,
+        "remind_one_day_before": False,
+        "interval_hours": 24,
+        "active": False,
+        "avg_call_minutes": 7.5
+    }, headers=AUTH_HEADERS)
+    assert saved.status_code == 200
+    assert client.get("/api/v1/scheduler/config", headers=AUTH_HEADERS).json()["avg_call_minutes"] == 7.5
+    run = client.post("/api/v1/scheduler/run-now", headers=AUTH_HEADERS)
+    assert run.status_code == 200
+    assert run.json()["reminders_sent"] == 0
+    assert run.json()["scanned_followups"] == 0
+
+def test_staff_cannot_create_backups_or_change_system_settings():
+    db = TestingSessionLocal()
+    staff = User(
+        id="STAFF-TEST-ID-1234",
+        email="staff@hospital.com",
+        hashed_password=hash_password("Long-Staff-Password-2026!"),
+        full_name="Staff Tester",
+        role="STAFF",
+        is_active=True,
+    )
+    staff_id = staff.id
+    staff_email = staff.email
+    staff_role = staff.role
+    db.add(staff)
+    db.commit()
+    db.close()
+    token = create_access_token({"sub": staff_id, "email": staff_email, "role": staff_role})
+    headers = {"Authorization": f"Bearer {token}"}
+
+    backup = client.post("/api/v1/system/backup", headers=headers)
+    settings = client.put("/api/v1/scheduler/config", json={
+        "remind_on_due_date": True,
+        "remind_one_day_before": True,
+        "interval_hours": 24,
+        "active": True,
+        "avg_call_minutes": 5
+    }, headers=headers)
+    assert backup.status_code == 403
+    assert settings.status_code == 403
+
+def test_admin_backup_restore_api_uses_verified_snapshot(tmp_path, monkeypatch):
+    import sqlite3
+    from app.core import backup as backup_module
+    from app.core.config import settings as app_settings
+
+    live_db = tmp_path / "live.db"
+    backup_dir = tmp_path / "backups"
+    connection = sqlite3.connect(live_db)
+    connection.execute("CREATE TABLE restore_probe (value TEXT NOT NULL)")
+    connection.execute("INSERT INTO restore_probe VALUES ('before')")
+    connection.commit()
+    connection.close()
+    monkeypatch.setattr(backup_module, "get_db_file_path", lambda: str(live_db))
+    monkeypatch.setattr(app_settings, "BACKUP_DIR", str(backup_dir))
+
+    created = client.post("/api/v1/system/backup", headers=AUTH_HEADERS)
+    assert created.status_code == 200
+    filename = created.json()["filename"]
+    connection = sqlite3.connect(live_db)
+    connection.execute("UPDATE restore_probe SET value = 'after'")
+    connection.commit()
+    connection.close()
+
+    restored = client.post("/api/v1/system/restore", json={"filename": filename}, headers=AUTH_HEADERS)
+    assert restored.status_code == 200
+    connection = sqlite3.connect(live_db)
+    value = connection.execute("SELECT value FROM restore_probe").fetchone()[0]
+    connection.close()
+    assert value == "before"
+
+def test_legacy_sqlite_schema_is_upgraded_without_losing_rows(tmp_path):
+    import sqlite3
+    from sqlalchemy import create_engine, inspect
+    from app.db.migrations import upgrade_schema
+
+    legacy_db = tmp_path / "legacy.db"
+    connection = sqlite3.connect(legacy_db)
+    connection.execute("CREATE TABLE follow_ups (id TEXT PRIMARY KEY, status TEXT NOT NULL)")
+    connection.execute("INSERT INTO follow_ups VALUES ('FLW-OLD-1', 'PENDING')")
+    connection.execute("CREATE TABLE message_logs (id TEXT PRIMARY KEY, sent_at DATETIME)")
+    connection.execute("INSERT INTO message_logs VALUES ('MSG-OLD-1', '2026-11-28 10:00:00')")
+    connection.commit()
+    connection.close()
+
+    migration_engine = create_engine(f"sqlite:///{legacy_db.as_posix()}")
+    applied = upgrade_schema(migration_engine)
+    inspector = inspect(migration_engine)
+    followup_columns = {column["name"] for column in inspector.get_columns("follow_ups")}
+    message_columns = {column["name"] for column in inspector.get_columns("message_logs")}
+    with migration_engine.connect() as migrated:
+        followup = migrated.exec_driver_sql("SELECT id, attendance_status FROM follow_ups").one()
+        message = migrated.exec_driver_sql("SELECT id, created_at, is_offline_queued FROM message_logs").one()
+    migration_engine.dispose()
+
+    assert len(applied) == 9
+    assert {"attendance_status", "checked_in_at", "checked_in_by_user_id"} <= followup_columns
+    assert {"is_offline_queued", "queue_reason", "retry_count", "next_retry_at", "created_at", "delivered_at"} <= message_columns
+    assert followup == ("FLW-OLD-1", "PENDING")
+    assert message[0] == "MSG-OLD-1"
+    assert message[1] == "2026-11-28 10:00:00"
+    assert message[2] == 0

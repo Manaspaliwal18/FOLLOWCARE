@@ -1,4 +1,5 @@
 from datetime import datetime, date, timedelta
+import json
 from typing import Optional, List, Dict
 from sqlalchemy.orm import Session
 from sqlalchemy import func, distinct
@@ -7,7 +8,9 @@ from app.models.followup import FollowUp
 from app.models.message import MessageLog
 from app.models.response import PatientResponse
 from app.models.callback import CallbackTask
+from app.models.config import SystemConfig
 from app.core.config import settings
+from app.core.timezone import get_hospital_today
 from app.schemas.dashboard import (
     DashboardMetricsResponse,
     OperationalMetrics,
@@ -22,7 +25,7 @@ class DashboardService:
         db: Session,
         department: Optional[str] = None
     ) -> DashboardMetricsResponse:
-        today = date.today()
+        today = get_hospital_today()
 
         # Base queries with optional department filter
         patient_query = db.query(Patient)
@@ -75,6 +78,12 @@ class DashboardService:
         confirmation_rate = min(confirmation_rate, 100.0)
 
         avg_minutes = settings.DEFAULT_AVG_CALL_MINUTES
+        rules = db.query(SystemConfig).filter(SystemConfig.key == "REMINDER_RULES").first()
+        if rules:
+            try:
+                avg_minutes = float(json.loads(rules.value_json).get("avg_call_minutes", avg_minutes))
+            except (TypeError, ValueError, AttributeError):
+                pass
         time_saved = round(calls_avoided * avg_minutes, 1)
 
         operational = OperationalMetrics(

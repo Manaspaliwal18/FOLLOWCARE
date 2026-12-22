@@ -11,6 +11,8 @@ VALID_FOLLOWUP_STATUSES = {
     "RESCHEDULE_REQUESTED",
     "RESCHEDULED",
     "PENDING_STAFF_VERIFICATION",
+    "CHECKED_IN",
+    "NO_SHOW",
     "COMPLETED",
     "CANCELLED",
 }
@@ -34,6 +36,11 @@ class FollowUp(Base):
     
     # Reschedule traceability
     rescheduled_to_id = Column(String(36), ForeignKey("follow_ups.id", ondelete="SET NULL"), nullable=True)
+
+    # Actual physical hospital attendance tracking (distinguished from patient response)
+    attendance_status = Column(String(32), default="PENDING", nullable=False)  # "PENDING", "ATTENDED", "NO_SHOW"
+    checked_in_at = Column(DateTime, nullable=True)
+    checked_in_by_user_id = Column(String(36), nullable=True)
 
     # Strictly counted when patient confirms or staff marks verified without phone call
     manual_call_avoided = Column(Boolean, default=False, nullable=False)

@@ -8,6 +8,7 @@ from app.models.patient import Patient
 from app.models.consent import CommunicationConsent
 from app.schemas.patient import PatientCreate, PatientUpdate
 from app.services.audit_service import AuditService
+from app.core.timezone import get_hospital_today
 
 def generate_patient_id() -> str:
     year = datetime.utcnow().year
@@ -41,7 +42,7 @@ class PatientService:
             doctor_name=patient_in.doctor_name.strip(),
             department=patient_in.department.strip(),
             hospital_branch=patient_in.hospital_branch or "Main Branch",
-            visit_date=patient_in.visit_date or date.today(),
+            visit_date=patient_in.visit_date or get_hospital_today(),
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
         )

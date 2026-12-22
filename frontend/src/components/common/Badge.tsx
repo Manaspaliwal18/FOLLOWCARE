@@ -13,6 +13,12 @@ export const Badge: React.FC<BadgeProps> = ({ status, size = 'sm' }) => {
     switch (status) {
       case 'CONFIRMED':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'CHECKED_IN':
+        return 'bg-teal-50 text-teal-700 border-teal-200';
+      case 'NO_SHOW':
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      case 'RESCHEDULED':
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
       case 'REMINDER_SENT':
         return 'bg-sky-50 text-sky-700 border-sky-200';
       case 'CALLBACK_REQUESTED':

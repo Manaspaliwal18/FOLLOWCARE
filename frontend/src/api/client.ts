@@ -6,6 +6,7 @@ import {
   MessageLog,
   DashboardMetrics,
   SchedulerRunSummary,
+  ReminderRulesConfig,
 } from '../types';
 
 const API_BASE = 'http://localhost:8000/api/v1';
@@ -52,6 +53,12 @@ export const apiClient = {
     localStorage.removeItem('followcare_token');
     localStorage.removeItem('followcare_user');
     window.dispatchEvent(new Event('followcare_auth_change'));
+  },
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    await api.post('/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    });
   },
   getCurrentUser: () => {
     const userStr = localStorage.getItem('followcare_user');
@@ -134,6 +141,14 @@ export const apiClient = {
     });
     return res.data;
   },
+  checkInFollowUp: async (id: string): Promise<FollowUp> => {
+    const res = await api.post(`/follow-ups/${id}/check-in`);
+    return res.data;
+  },
+  markNoShowFollowUp: async (id: string, reason?: string): Promise<FollowUp> => {
+    const res = await api.post(`/follow-ups/${id}/no-show`, { reason });
+    return res.data;
+  },
 
   // Scheduler
   runSchedulerNow: async (targetDate?: string): Promise<SchedulerRunSummary> => {
@@ -142,7 +157,7 @@ export const apiClient = {
     });
     return res.data;
   },
-  getSchedulerConfig: async () => {
+  getSchedulerConfig: async (): Promise<ReminderRulesConfig> => {
     const res = await api.get('/scheduler/config');
     return res.data;
   },
@@ -151,7 +166,8 @@ export const apiClient = {
     remind_one_day_before: boolean;
     interval_hours: number;
     active: boolean;
-  }) => {
+    avg_call_minutes: number;
+  }): Promise<ReminderRulesConfig> => {
     const res = await api.put('/scheduler/config', config);
     return res.data;
   },
@@ -204,6 +220,32 @@ export const apiClient = {
       delivery_status: status,
       error_detail: status === 'FAILED' ? 'Simulated SMS/WhatsApp carrier failure' : null,
     });
+    return res.data;
+  },
+  getOutboxMessages: async (limit: number = 50): Promise<MessageLog[]> => {
+    const res = await api.get('/simulator/outbox', { params: { limit } });
+    return res.data;
+  },
+  flushOutbox: async (force: boolean = false) => {
+    const res = await api.post('/simulator/outbox/flush', null, { params: { force } });
+    return res.data;
+  },
+
+  // System & Backups
+  getSystemStatus: async () => {
+    const res = await api.get('/system/status');
+    return res.data;
+  },
+  createBackup: async () => {
+    const res = await api.post('/system/backup');
+    return res.data;
+  },
+  listBackups: async () => {
+    const res = await api.get('/system/backups');
+    return res.data;
+  },
+  restoreBackup: async (filename: string) => {
+    const res = await api.post('/system/restore', { filename });
     return res.data;
   },
 };

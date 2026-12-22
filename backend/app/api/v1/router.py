@@ -6,7 +6,8 @@ from app.api.v1.endpoints import (
     scheduler,
     callbacks,
     simulator,
-    dashboard
+    dashboard,
+    system
 )
 
 api_router = APIRouter()
@@ -18,3 +19,4 @@ api_router.include_router(followups.router, prefix="/follow-ups", tags=["Follow-
 api_router.include_router(scheduler.router, prefix="/scheduler", tags=["Scheduler"])
 api_router.include_router(callbacks.router, prefix="/callbacks", tags=["Callbacks"])
 api_router.include_router(simulator.router, prefix="/simulator", tags=["Simulator"])
+api_router.include_router(system.router, prefix="/system", tags=["System"])

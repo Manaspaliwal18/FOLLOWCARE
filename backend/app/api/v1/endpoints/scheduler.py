@@ -17,8 +17,8 @@ CONFIG_KEY = "REMINDER_RULES"
 @router.post("/run-now", response_model=SchedulerRunSummary)
 def run_scheduler_now(
     target_date: Optional[date] = Query(None, description="Target date to evaluate (default: today)"),
-    remind_due_today: bool = Query(True),
-    remind_day_before: bool = Query(True),
+    remind_due_today: Optional[bool] = Query(None),
+    remind_day_before: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -56,6 +56,8 @@ def update_scheduler_config(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if current_user.role != "ADMIN":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can change scheduler settings.")
     cfg_row = db.query(SystemConfig).filter(SystemConfig.key == CONFIG_KEY).first()
     if not cfg_row:
         cfg_row = SystemConfig(

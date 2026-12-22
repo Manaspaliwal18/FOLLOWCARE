@@ -54,7 +54,12 @@ export const ScheduleFollowUpModal: React.FC<ScheduleFollowUpModalProps> = ({
   const handleQuickOffset = (days: number) => {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    setPrescribedDate(d.toISOString().split('T')[0]);
+    const localDate = [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, '0'),
+      String(d.getDate()).padStart(2, '0'),
+    ].join('-');
+    setPrescribedDate(localDate);
   };
 
   return (

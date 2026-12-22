@@ -26,6 +26,9 @@ class FollowUpResponse(FollowUpBase):
     visit_date: date
     status: str
     manual_call_avoided: bool
+    attendance_status: Optional[str] = "PENDING"
+    checked_in_at: Optional[datetime] = None
+    checked_in_by_user_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     patient_name: Optional[str] = None

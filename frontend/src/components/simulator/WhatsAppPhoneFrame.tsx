@@ -28,6 +28,34 @@ export const WhatsAppPhoneFrame: React.FC<WhatsAppPhoneFrameProps> = ({
   const [customInput, setCustomInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [lastActionResult, setLastActionResult] = useState<any | null>(null);
+  const [outboxMessages, setOutboxMessages] = useState<MessageLog[]>([]);
+  const [isFlushing, setIsFlushing] = useState(false);
+  const [outboxNotice, setOutboxNotice] = useState<string | null>(null);
+
+  const fetchOutbox = async () => {
+    try {
+      const data = await apiClient.getOutboxMessages();
+      setOutboxMessages(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleFlushOutbox = async (force: boolean = true) => {
+    setIsFlushing(true);
+    try {
+      const res = await apiClient.flushOutbox(force);
+      setOutboxNotice(`Outbox Sync: ${res.dispatched} dispatched, ${res.skipped_quiet_hours} quiet hours, ${res.skipped_offline} offline.`);
+      setTimeout(() => setOutboxNotice(null), 5000);
+      fetchOutbox();
+      if (selectedFollowUpId) fetchMessagesForFollowUp(selectedFollowUpId);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to flush outbox');
+    } finally {
+      setIsFlushing(false);
+    }
+  };
 
   const fetchFollowUpsList = async () => {
     try {
@@ -52,6 +80,7 @@ export const WhatsAppPhoneFrame: React.FC<WhatsAppPhoneFrameProps> = ({
 
   useEffect(() => {
     fetchFollowUpsList();
+    fetchOutbox();
   }, []);
 
   useEffect(() => {
@@ -183,6 +212,50 @@ export const WhatsAppPhoneFrame: React.FC<WhatsAppPhoneFrameProps> = ({
             3. Click <b>"STOP"</b> to test patient opt-out and verify all future reminders are suppressed.
           </p>
         </div>
+
+        {/* Hospital Outbox & Offline Queue Engine */}
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <span className="font-bold text-slate-800">Hospital Outbox & Queue:</span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                outboxMessages.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'
+              }`}>
+                {outboxMessages.length} queued
+              </span>
+            </div>
+            <button
+              onClick={() => handleFlushOutbox(true)}
+              disabled={isFlushing}
+              className="px-2.5 py-1 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-lg text-[11px] shadow-xs transition-colors disabled:opacity-50"
+            >
+              {isFlushing ? 'Syncing...' : 'Flush Outbox'}
+            </button>
+          </div>
+
+          {outboxNotice && (
+            <div className="p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] rounded-lg">
+              {outboxNotice}
+            </div>
+          )}
+
+          {outboxMessages.length > 0 ? (
+            <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
+              {outboxMessages.map((m) => (
+                <div key={m.id} className="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                  <div className="flex justify-between items-center text-[10px] text-slate-500 mb-1">
+                    <span className="font-mono font-bold text-slate-700">{m.id}</span>
+                    <span className="font-semibold text-amber-600">{m.queue_reason || m.delivery_status}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-800 font-semibold">{m.patient_name || 'Patient'}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{m.message_content.slice(0, 60)}...</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11px] text-slate-400 italic">No messages currently delayed in outbox queue.</p>
+          )}
+        </div>
       </div>
 
       {/* WhatsApp Phone Mockup (Right 7 Cols) */}
@@ -198,7 +271,7 @@ export const WhatsAppPhoneFrame: React.FC<WhatsAppPhoneFrameProps> = ({
                 🏥
               </div>
               <div>
-                <div className="text-xs font-bold leading-tight">City Care Hospital</div>
+                <div className="text-xs font-bold leading-tight">Alokik Hospital</div>
                 <div className="text-[10px] text-emerald-200">Verified Business Account</div>
               </div>
             </div>
@@ -228,11 +301,13 @@ export const WhatsAppPhoneFrame: React.FC<WhatsAppPhoneFrameProps> = ({
                   <div className="max-w-[88%] bg-white rounded-xl rounded-tl-none p-3 shadow-xs text-slate-800 leading-relaxed text-[11px] whitespace-pre-line border border-slate-100">
                     {m.message_content}
                     <div className="flex items-center justify-end space-x-1 mt-1.5 text-[9px] text-slate-400">
-                      <span>{new Date(m.sent_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{new Date(m.sent_at || m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                       {m.delivery_status === 'DELIVERED' ? (
                         <CheckCheck className="w-3.5 h-3.5 text-sky-500" />
                       ) : m.delivery_status === 'FAILED' ? (
                         <AlertTriangle className="w-3 h-3 text-rose-500" />
+                      ) : m.delivery_status === 'QUEUED' || m.delivery_status === 'PENDING_NETWORK' ? (
+                        <span className="text-[8px] font-bold text-amber-600 bg-amber-50 px-1 rounded">QUEUED</span>
                       ) : (
                         <Check className="w-3 h-3 text-slate-400" />
                       )}

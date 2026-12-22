@@ -300,3 +300,211 @@ def test_dashboard_distinct_response_rate(db):
     # Even with 5 responses from 1 patient for 1 reminder, rate must be capped at 100.0%, NOT 500%!
     assert metrics.business.patient_response_rate_percent <= 100.0
     assert metrics.business.patient_response_rate_percent == 100.0
+
+# 11. Quiet Hours Outbox Queuing
+def test_quiet_hours_queuing(db):
+    p = PatientService.create_patient(db=db, patient_in=PatientCreate(
+        full_name="Quiet Hours Patient",
+        phone_number="+91-98765-12345",
+        doctor_name="Dr. Roy",
+        department="Cardiology"
+    ))
+    flw = FollowUpService.create_followup(db=db, followup_in=FollowUpCreate(
+        patient_id=p.id,
+        doctor_name="Dr. Roy",
+        department="Cardiology",
+        prescribed_followup_date=date.today()
+    ))
+    # Explicitly enforce quiet hours (mocking overnight / off-hours dispatch)
+    from unittest.mock import patch
+    with patch("app.services.notification_service.is_within_send_window", return_value=False):
+        msg, reason = NotificationService.send_followup_reminder(
+            db=db,
+            follow_up=flw,
+            enforce_quiet_hours=True
+        )
+        assert reason == "QUEUED_QUIET_HOURS"
+        assert msg is not None
+        assert msg.delivery_status == "QUEUED"
+        assert msg.is_offline_queued is True
+        assert msg.queue_reason == "QUIET_HOURS"
+        assert msg.sent_at is None
+        assert msg.delivered_at is None
+
+# 12. Offline Mode Outbox Queuing
+def test_offline_mode_queuing(db):
+    p = PatientService.create_patient(db=db, patient_in=PatientCreate(
+        full_name="Offline Mode Patient",
+        phone_number="+91-98765-54321",
+        doctor_name="Dr. Roy",
+        department="Cardiology"
+    ))
+    flw = FollowUpService.create_followup(db=db, followup_in=FollowUpCreate(
+        patient_id=p.id,
+        doctor_name="Dr. Roy",
+        department="Cardiology",
+        prescribed_followup_date=date.today()
+    ))
+    msg, reason = NotificationService.send_followup_reminder(
+        db=db,
+        follow_up=flw,
+        offline_mode=True
+    )
+    assert reason == "QUEUED_OFFLINE"
+    assert msg is not None
+    assert msg.delivery_status == "PENDING_NETWORK"
+    assert msg.is_offline_queued is True
+    assert msg.queue_reason == "OFFLINE_MODE"
+    assert msg.sent_at is None
+
+# 13. Outbox Flush Mechanism
+def test_outbox_flush_mechanism(db, monkeypatch):
+    p = PatientService.create_patient(db=db, patient_in=PatientCreate(
+        full_name="Flush Patient",
+        phone_number="+91-98765-99887",
+        doctor_name="Dr. Roy",
+        department="Cardiology"
+    ))
+    flw = FollowUpService.create_followup(db=db, followup_in=FollowUpCreate(
+        patient_id=p.id,
+        doctor_name="Dr. Roy",
+        department="Cardiology",
+        prescribed_followup_date=date.today()
+    ))
+    msg, _ = NotificationService.send_followup_reminder(
+        db=db,
+        follow_up=flw,
+        offline_mode=True
+    )
+    assert msg.delivery_status == "PENDING_NETWORK"
+
+    # Simulate a network restoration. The offline flag must be cleared before
+    # even a forced simulator flush can mark a message delivered.
+    monkeypatch.setattr("app.services.notification_service.settings.OFFLINE_MODE", False)
+    flush_res = NotificationService.flush_outbox(db=db, force=True)
+    assert flush_res["dispatched"] >= 1
+
+    db.refresh(msg)
+    assert msg.delivery_status == "DELIVERED"
+    assert msg.is_offline_queued is False
+    assert msg.sent_at is not None
+    assert msg.delivered_at is not None
+
+def test_forced_outbox_flush_does_not_bypass_offline_mode(db, monkeypatch):
+    p = PatientService.create_patient(db=db, patient_in=PatientCreate(
+        full_name="Still Offline Patient",
+        phone_number="+91-98765-99111",
+        doctor_name="Dr. Roy",
+        department="Cardiology"
+    ))
+    flw = FollowUpService.create_followup(db=db, followup_in=FollowUpCreate(
+        patient_id=p.id,
+        doctor_name="Dr. Roy",
+        department="Cardiology",
+        prescribed_followup_date=date.today()
+    ))
+    msg, _ = NotificationService.send_followup_reminder(db=db, follow_up=flw, offline_mode=True)
+    monkeypatch.setattr("app.services.notification_service.settings.OFFLINE_MODE", True)
+
+    result = NotificationService.flush_outbox(db=db, force=True)
+
+    assert result["dispatched"] == 0
+    assert result["skipped_offline"] == 1
+    db.refresh(msg)
+    assert msg.delivery_status == "PENDING_NETWORK"
+    assert msg.sent_at is None
+
+# 14. Physical Check-In at Reception Desk
+def test_patient_check_in(db):
+    p = PatientService.create_patient(db=db, patient_in=PatientCreate(
+        full_name="CheckIn Patient",
+        phone_number="+91-98765-66778",
+        doctor_name="Dr. Roy",
+        department="Cardiology"
+    ))
+    flw = FollowUpService.create_followup(db=db, followup_in=FollowUpCreate(
+        patient_id=p.id,
+        doctor_name="Dr. Roy",
+        department="Cardiology",
+        prescribed_followup_date=date.today()
+    ))
+    assert flw.attendance_status == "PENDING"
+
+    checked_in = FollowUpService.check_in_patient(
+        db=db,
+        followup_id=flw.id,
+        user_id="USER-REC-1",
+        user_email="reception@hospital.com"
+    )
+    assert checked_in.status == "CHECKED_IN"
+    assert checked_in.attendance_status == "ATTENDED"
+    assert checked_in.checked_in_at is not None
+    assert checked_in.checked_in_by_user_id == "USER-REC-1"
+    assert checked_in.manual_call_avoided is True
+
+# 15. Mark Patient No-Show
+def test_patient_no_show(db):
+    p = PatientService.create_patient(db=db, patient_in=PatientCreate(
+        full_name="NoShow Patient",
+        phone_number="+91-98765-11223",
+        doctor_name="Dr. Roy",
+        department="Cardiology"
+    ))
+    flw = FollowUpService.create_followup(db=db, followup_in=FollowUpCreate(
+        patient_id=p.id,
+        doctor_name="Dr. Roy",
+        department="Cardiology",
+        prescribed_followup_date=date.today()
+    ))
+    no_show = FollowUpService.mark_no_show(
+        db=db,
+        followup_id=flw.id,
+        reason="Did not arrive by 5 PM"
+    )
+    assert no_show.status == "NO_SHOW"
+    assert no_show.attendance_status == "NO_SHOW"
+    assert "Did not arrive by 5 PM" in (no_show.internal_notes or "")
+
+# 16. Database Backup, Checksum Verification and Safe Restore
+def test_database_backup_and_restore(tmp_path):
+    import sqlite3
+    from app.core.backup import BackupManager, compute_sha256, verify_sqlite_integrity
+
+    # Create dummy live SQLite database in tmp_path
+    db_file = tmp_path / "test_followcare.db"
+    conn = sqlite3.connect(str(db_file))
+    conn.execute("CREATE TABLE test_table (id INTEGER PRIMARY KEY, name TEXT);")
+    conn.execute("INSERT INTO test_table (name) VALUES ('Alokik Patient 1');")
+    conn.commit()
+    conn.close()
+
+    backup_dir = tmp_path / "backups"
+
+    from unittest.mock import patch
+    with patch("app.core.backup.get_db_file_path", return_value=str(db_file)):
+        meta = BackupManager.create_backup(backup_dir=str(backup_dir))
+        assert meta["filename"].startswith("followcare_backup_")
+        assert meta["integrity"] == "OK"
+        assert meta["sha256"] is not None
+
+        # List backups
+        backups = BackupManager.list_backups(backup_dir=str(backup_dir))
+        assert len(backups) == 1
+        assert backups[0]["filename"] == meta["filename"]
+
+        # Modify live db
+        conn2 = sqlite3.connect(str(db_file))
+        conn2.execute("INSERT INTO test_table (name) VALUES ('Corrupted Data');")
+        conn2.commit()
+        conn2.close()
+
+        # Restore from backup
+        res = BackupManager.restore_backup(backup_filename=meta["filename"], backup_dir=str(backup_dir))
+        assert res["status"] == "RESTORED"
+
+        # Verify restored DB only contains original record
+        conn3 = sqlite3.connect(str(db_file))
+        rows = conn3.execute("SELECT name FROM test_table;").fetchall()
+        conn3.close()
+        assert len(rows) == 1
+        assert rows[0][0] == "Alokik Patient 1"

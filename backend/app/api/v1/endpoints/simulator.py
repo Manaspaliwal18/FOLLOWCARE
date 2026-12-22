@@ -137,3 +137,44 @@ def update_message_status(
         msg.error_detail = status_update.error_detail
     db.commit()
     return {"message_id": msg.id, "delivery_status": msg.delivery_status}
+
+@router.get("/outbox", response_model=List[MessageLogResponse])
+def get_outbox_messages(
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    queued = NotificationService.get_outbox(db=db, limit=limit)
+    results = []
+    for m in queued:
+        flw = m.follow_up
+        patient = flw.patient if flw else None
+        results.append(
+            MessageLogResponse(
+                id=m.id,
+                follow_up_id=m.follow_up_id,
+                channel=m.channel,
+                idempotency_key=m.idempotency_key,
+                template_code=m.template_code,
+                message_content=m.message_content,
+                delivery_status=m.delivery_status,
+                error_detail=m.error_detail,
+                is_offline_queued=m.is_offline_queued,
+                queue_reason=m.queue_reason,
+                created_at=m.created_at,
+                sent_at=m.sent_at,
+                delivered_at=m.delivered_at,
+                patient_name=patient.full_name if patient else None,
+                patient_phone=patient.phone_number if patient else None
+            )
+        )
+    return results
+
+@router.post("/outbox/flush")
+def flush_outbox_queue(
+    force: bool = Query(False, description="Force simulator dispatch outside quiet hours; offline mode is always respected"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = NotificationService.flush_outbox(db=db, force=force)
+    return result

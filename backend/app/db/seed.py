@@ -1,5 +1,7 @@
 import logging
 import uuid
+import secrets
+import argparse
 from datetime import date, datetime, timedelta
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal, Base, engine
@@ -12,6 +14,8 @@ from app.models.response import PatientResponse
 from app.models.callback import CallbackTask
 from app.core.security import hash_password
 from app.services.channels.whatsapp_simulator import WhatsAppSimulator
+from app.core.backup import BackupManager
+from app.core.timezone import get_hospital_today
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("SeedData")
@@ -181,6 +185,8 @@ def seed_database(db: Session, force: bool = False):
     Base.metadata.create_all(bind=engine)
 
     if force:
+        if db.query(Patient).count() > 0:
+            BackupManager.create_backup()
         db.query(CallbackTask).delete()
         db.query(PatientResponse).delete()
         db.query(MessageLog).delete()
@@ -189,13 +195,18 @@ def seed_database(db: Session, force: bool = False):
         db.query(Patient).delete()
         db.query(User).delete()
         db.commit()
+    elif db.query(Patient).count() > 0:
+        logger.info("Patient records already exist; leaving the database unchanged.")
+        return
 
     # Seed Default Users
     if db.query(User).count() == 0:
+        admin_password = secrets.token_urlsafe(18)
+        staff_password = secrets.token_urlsafe(18)
         admin = User(
             id=str(uuid.uuid4()),
             email="admin@hospital.com",
-            hashed_password=hash_password("Admin@123"),
+            hashed_password=hash_password(admin_password),
             full_name="Hospital Administrator",
             role="ADMIN",
             is_active=True
@@ -203,7 +214,7 @@ def seed_database(db: Session, force: bool = False):
         staff = User(
             id=str(uuid.uuid4()),
             email="staff@hospital.com",
-            hashed_password=hash_password("Staff@123"),
+            hashed_password=hash_password(staff_password),
             full_name="Care Coordinator Staff",
             role="STAFF",
             is_active=True
@@ -211,9 +222,13 @@ def seed_database(db: Session, force: bool = False):
         db.add(admin)
         db.add(staff)
         db.commit()
-        logger.info("Created system users: admin@hospital.com, staff@hospital.com")
+        logger.warning(
+            "First-run credentials (change after login): admin@hospital.com / %s; staff@hospital.com / %s",
+            admin_password,
+            staff_password,
+        )
 
-    today = date.today()
+    today = get_hospital_today()
 
     for idx, p_data in enumerate(SYNTHETIC_PATIENTS):
         p_id = f"PAT-2026-SYN{idx+1:03d}"
@@ -313,6 +328,11 @@ def seed_database(db: Session, force: bool = False):
     logger.info("Successfully seeded database with strictly synthetic patient data.")
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Seed synthetic FollowCare sample records.")
+    parser.add_argument("--force", action="store_true", help="Back up and replace existing records with synthetic demo data.")
+    args = parser.parse_args()
     db = SessionLocal()
-    seed_database(db, force=True)
-    db.close()
+    try:
+        seed_database(db, force=args.force)
+    finally:
+        db.close()

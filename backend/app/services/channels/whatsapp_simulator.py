@@ -10,7 +10,7 @@ class WhatsAppSimulator:
 
     @staticmethod
     def render_reminder_template(patient_name: str, doctor_name: str, follow_up_date: date) -> str:
-        # Strictly zero PHI (no diagnosis, symptoms, or medications)
+        # Avoid clinical details. Names, clinician, and appointment dates remain sensitive.
         return (
             f"Hello {patient_name},\n\n"
             f"This is a gentle reminder from {settings.HOSPITAL_NAME}. "

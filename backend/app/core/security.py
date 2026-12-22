@@ -1,10 +1,13 @@
 import os
+import secrets
 import bcrypt
 import jwt
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "followcare-super-secret-production-key-change-in-prod-2026")
+# Do not ship a predictable signing key. Deployments can set JWT_SECRET_KEY for a
+# stable key; otherwise a fresh process key safely invalidates old browser tokens.
+SECRET_KEY = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 

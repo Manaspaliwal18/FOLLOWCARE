@@ -6,6 +6,7 @@ from app.models.followup import FollowUp, VALID_FOLLOWUP_STATUSES
 from app.models.patient import Patient
 from app.schemas.followup import FollowUpCreate, FollowUpUpdate
 from app.services.audit_service import AuditService
+from app.core.timezone import get_hospital_today
 
 def generate_followup_id() -> str:
     year = datetime.utcnow().year
@@ -24,7 +25,8 @@ class FollowUpService:
             raise ValueError(f"Patient with ID '{followup_in.patient_id}' not found.")
 
         # Business rule: follow-up date should be today or in the future
-        if followup_in.prescribed_followup_date < date.today():
+        today = get_hospital_today()
+        if followup_in.prescribed_followup_date < today:
             raise ValueError("Prescribed follow-up date cannot be in the past.")
 
         followup_id = generate_followup_id()
@@ -34,7 +36,7 @@ class FollowUpService:
             patient_id=followup_in.patient_id,
             doctor_name=followup_in.doctor_name.strip(),
             department=followup_in.department.strip(),
-            visit_date=followup_in.visit_date or patient.visit_date or date.today(),
+            visit_date=followup_in.visit_date or patient.visit_date or today,
             prescribed_followup_date=followup_in.prescribed_followup_date,
             status="PENDING",
             reminder_t1_sent=False,
@@ -152,7 +154,7 @@ class FollowUpService:
         if original.status in ["CANCELLED", "COMPLETED", "RESCHEDULED"]:
             raise ValueError(f"Cannot reschedule follow-up in '{original.status}' state.")
 
-        if new_prescribed_date < date.today():
+        if new_prescribed_date < get_hospital_today():
             raise ValueError("New follow-up date cannot be in the past.")
 
         new_flw_id = generate_followup_id()
@@ -196,3 +198,83 @@ class FollowUpService:
         db.commit()
         db.refresh(new_followup)
         return new_followup
+
+    @staticmethod
+    def check_in_patient(
+        db: Session,
+        followup_id: str,
+        user_id: Optional[str] = None,
+        user_email: Optional[str] = None
+    ) -> FollowUp:
+        flw = db.query(FollowUp).filter(FollowUp.id == followup_id).first()
+        if not flw:
+            raise ValueError(f"Follow-up with ID '{followup_id}' not found.")
+
+        if flw.status in ["CANCELLED", "RESCHEDULED"]:
+            raise ValueError(f"Cannot check in follow-up in '{flw.status}' state.")
+
+        now_utc = datetime.utcnow()
+        flw.status = "CHECKED_IN"
+        flw.attendance_status = "ATTENDED"
+        flw.checked_in_at = now_utc
+        flw.checked_in_by_user_id = user_id
+        flw.manual_call_avoided = True
+        flw.updated_at = now_utc
+
+        AuditService.log_event(
+            db=db,
+            action="PATIENT_CHECKED_IN",
+            entity_type="FOLLOW_UP",
+            entity_id=flw.id,
+            details={
+                "patient_id": flw.patient_id,
+                "attendance_status": "ATTENDED",
+                "checked_in_at": now_utc.isoformat()
+            },
+            user_id=user_id,
+            user_email=user_email
+        )
+
+        db.commit()
+        db.refresh(flw)
+        return flw
+
+    @staticmethod
+    def mark_no_show(
+        db: Session,
+        followup_id: str,
+        reason: Optional[str] = None,
+        user_id: Optional[str] = None,
+        user_email: Optional[str] = None
+    ) -> FollowUp:
+        flw = db.query(FollowUp).filter(FollowUp.id == followup_id).first()
+        if not flw:
+            raise ValueError(f"Follow-up with ID '{followup_id}' not found.")
+
+        if flw.status in ["CHECKED_IN", "CANCELLED", "RESCHEDULED"]:
+            raise ValueError(f"Cannot mark no-show for follow-up in '{flw.status}' state.")
+
+        now_utc = datetime.utcnow()
+        flw.status = "NO_SHOW"
+        flw.attendance_status = "NO_SHOW"
+        if reason:
+            flw.internal_notes = f"{flw.internal_notes or ''} [No-Show: {reason}]".strip()
+        flw.updated_at = now_utc
+
+        AuditService.log_event(
+            db=db,
+            action="PATIENT_NO_SHOW",
+            entity_type="FOLLOW_UP",
+            entity_id=flw.id,
+            details={
+                "patient_id": flw.patient_id,
+                "attendance_status": "NO_SHOW",
+                "reason": reason
+            },
+            user_id=user_id,
+            user_email=user_email
+        )
+
+        db.commit()
+        db.refresh(flw)
+        return flw

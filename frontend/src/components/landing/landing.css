@@ -1,0 +1,95 @@
+.fc-landing { background:#04323a; color:#f5fffc; min-height:100vh; }
+.fc-landing a { text-decoration:none; color:inherit; }
+.fc-landing button,.fc-landing a { cursor:pointer; }
+.fc-landing :focus-visible { outline:3px solid #2ee6a6; outline-offset:5px; }
+.fc-header { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:20px max(5vw,24px); border-bottom:1px solid #ffffff20; background:#04323a; }
+.fc-brand,.fc-header-right,.fc-actions,.fc-footer { display:flex; align-items:center; }
+.fc-brand { gap:11px; font-size:25px; font-weight:750; letter-spacing:-1.2px; }
+.fc-brand span { display:grid; place-items:center; width:39px; height:39px; border-radius:12px; color:#04323a; background:#2ee6a6; }
+.fc-header-right { gap:28px; }
+.fc-header-right > span,.fc-eyebrow { font-size:11px; font-weight:700; letter-spacing:.17em; color:#a5d3c9; }
+.fc-login,.fc-secondary { display:inline-flex; align-items:center; justify-content:center; gap:10px; border:1px solid #ffffff40; color:white; border-radius:10px; padding:11px 17px; background:#ffffff09; font-weight:650; font-size:14px; }
+.fc-landing .fc-main { background:none; padding:0; }
+.fc-hero { position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns: .93fr 1.07fr; align-items:center; gap:20px; padding:76px max(5vw,24px) 64px; min-height:530px; background:#063f46; }
+.fc-hero:before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#04323af7 0%,#04323ae8 32%,#04323a9c 65%,#04323a94 100%),url('/hospital-corridor.jpg') center center/cover; }
+.fc-hero:after { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse at 75% 45%,#2ee6a626,transparent 50%),linear-gradient(0deg,#04323a,transparent 30%); }
+.fc-eyebrow { display:flex; align-items:center; gap:9px; color:#68edbd; }
+.fc-eyebrow span { width:24px; height:2px; background:#2ee6a6; }
+.fc-hero h1 { margin:15px 0 0; font-size:clamp(48px,6.6vw,106px); font-weight:900; letter-spacing:-.075em; line-height:1.02; color:#f4fffb; text-shadow:0 3px 0 #a5d7c7,0 7px 0 #28665e,0 14px 24px #001a20a0; }
+.fc-hero h2 { margin:18px 0 13px; font-size:clamp(25px,3vw,46px); font-weight:700; line-height:1.12; letter-spacing:-.045em; }
+.fc-subtitle { font-size:clamp(16px,1.5vw,22px); font-weight:600; color:#d2eee5; }
+.fc-description { max-width:490px; margin-top:13px; color:#b4d0ca; font-size:16px; line-height:1.65; }
+.fc-actions { gap:12px; margin-top:27px; flex-wrap:wrap; }
+.fc-primary { display:inline-flex; align-items:center; justify-content:center; gap:13px; background:#2ee6a6; color:#04323a; border:0; border-radius:11px; padding:14px 20px; font-weight:750; box-shadow:0 5px 20px #2ee6a62b; }
+.fc-primary:hover { background:#75f4c5; }
+.fc-secondary { padding:13px 17px; }
+.fc-visual { min-width:0; position:relative; padding:28px 12px 25px; }
+.fc-stage { --px:0; --py:0; position:relative; height:clamp(270px,30vw,440px); perspective:1000px; }
+.fc-browser { position:absolute; width:87%; left:0; top:12%; border:1px solid #a9f9db70; border-radius:15px; overflow:hidden; background:#eaf4ef; color:#183c35; box-shadow:0 30px 60px #001c25a8,0 0 36px #2ee6a62b; transform:rotateX(calc(8deg + var(--py) * -8deg)) rotateY(calc(-13deg + var(--px) * 12deg)) rotateZ(-3deg); transition:transform .25s ease-out; }
+.fc-browserbar { height:30px; background:#17494c; display:flex; align-items:center; gap:5px; padding:0 12px; color:#b4d0ca; font-size:10px; }
+.fc-browserbar i { width:7px; height:7px; border-radius:50%; background:#75b9a6; }
+.fc-browserbar span { margin-left:12px; }
+.fc-screen { display:flex; min-height:clamp(180px,19vw,285px); }
+.fc-mini-side { display:flex; flex-direction:column; align-items:center; gap:19px; padding:15px 9px; background:#063f46; color:#8be4bf; }
+.fc-mini-main { padding:clamp(10px,1.4vw,22px); flex:1; min-width:0; }
+.fc-mini-main small { font-size:8px; letter-spacing:.12em; color:#417a68; font-weight:700; }
+.fc-mini-main strong { display:block; font-size:clamp(15px,1.7vw,26px); letter-spacing:-.04em; margin:4px 0 12px; }
+.fc-mini-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.fc-mini-cards div,.fc-mini-panel { background:white; border:1px solid #cfe2d8; border-radius:8px; padding:8px; }
+.fc-mini-cards div { display:flex; flex-direction:column; gap:5px; color:#176750; font-size:clamp(7px,.75vw,12px); font-weight:650; }
+.fc-mini-panel { margin-top:10px; font-size:10px; }
+.fc-mini-panel div { height:5px; margin-top:8px; background:#dcece3; border-radius:5px; }
+.fc-mini-panel div:last-child { width:65%; }
+.fc-phone { position:absolute; right:0; bottom:4%; width:28%; height:73%; border:5px solid #163f42; border-radius:23px; background:#e3f0e7; color:#183c35; box-shadow:0 20px 35px #001b24a8,0 0 0 1px #98d0bd; transform:rotate(5deg); overflow:hidden; }
+.fc-notch { width:38%; height:9px; background:#163f42; margin:auto; border-radius:0 0 8px 8px; }
+.fc-phone-head { display:flex; align-items:center; gap:5px; background:#126b57; color:white; padding:9px 5px; font-size:clamp(8px,1vw,15px); font-weight:700; }
+.fc-chat { padding:8px 5px; display:flex; flex-direction:column; gap:8px; font-size:clamp(8px,.85vw,13px); }
+.fc-chat div { background:white; padding:7px 5px; border-radius:7px; }
+.fc-chat .fc-reply { background:#b9eacb; align-self:flex-end; }
+.fc-chip { position:absolute; display:flex; align-items:center; gap:6px; padding:8px 11px; border:1px solid #a5f8d85c; border-radius:30px; background:#11534ee8; color:#b9ffdc; font-size:clamp(9px,.85vw,13px); font-weight:650; box-shadow:0 8px 22px #001b2080; animation:fc-float 5s ease-in-out infinite; }
+.fc-chip-one { left:1%; bottom:5%; }
+.fc-chip-two { right:1%; top:0; animation-delay:-2s; }
+.fc-visual-caption { display:block; text-align:center; font-size:11px; color:#a3c8be; margin-top:8px; }
+@keyframes fc-float { 50% { transform:translateY(-6px); } }
+.fc-features,.fc-workflow,.fc-solution { margin:0 max(5vw,24px); }
+.fc-features { display:grid; grid-template-columns:repeat(4,1fr); gap:15px; padding:15px 0 50px; }
+.fc-feature { border:1px solid #a5d9c32e; border-radius:16px; padding:20px; background:linear-gradient(145deg,#10454b,#09383e); }
+.fc-feature-top { display:flex; justify-content:space-between; align-items:center; }
+.fc-feature-top span { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#2ee6a61c; color:#69efbb; }
+.fc-feature-top small { color:#86b5aa; font-size:11px; }
+.fc-feature h3,.fc-workflow h3 { font-size:17px; font-weight:700; margin:15px 0 6px; }
+.fc-feature p,.fc-workflow p,.fc-solution p { color:#b7d1c9; font-size:14px; line-height:1.6; }
+.fc-workflow { border-top:1px solid #ffffff25; padding:45px 0; scroll-margin-top:16px; }
+.fc-workflow h2,.fc-solution h2 { font-size:clamp(26px,3vw,44px); line-height:1.15; font-weight:750; letter-spacing:-.04em; margin:12px 0; }
+.fc-workflow ol { display:grid; grid-template-columns:repeat(5,1fr); gap:18px; margin-top:26px; }
+.fc-workflow li > span { display:grid; place-items:center; width:32px; height:32px; border:1px solid #2ee6a6; border-radius:50%; color:#65efba; font-weight:700; }
+.fc-solution { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding-bottom:48px; }
+.fc-solution > div { padding:25px; border-radius:18px; background:#10454b; border:1px solid #ffffff20; }
+.fc-solution > div:last-child { background:#14584f; }
+.fc-solution button { margin-top:12px; }
+.fc-footer { justify-content:space-between; gap:15px; flex-wrap:wrap; border-top:1px solid #ffffff25; padding:22px max(5vw,24px); color:#b7d1c9; font-size:13px; }
+.fc-footer span,.fc-footer button { display:flex; align-items:center; gap:8px; }
+.fc-footer button { color:#65efba; background:none; border:0; font-weight:700; }
+@media(max-width:900px) { .fc-hero { grid-template-columns:1fr 1fr; padding-top:50px; min-height:420px; } .fc-features { grid-template-columns:repeat(2,1fr); } }
+@media(max-width:700px) { .fc-header { padding:14px 20px; } .fc-header-right > span { display:none; } .fc-brand { font-size:21px; } .fc-hero { grid-template-columns:1fr; padding:38px 20px 20px; gap:8px; } .fc-hero h1 { font-size:clamp(45px,11vw,76px); } .fc-visual { max-width:510px; width:100%; margin:auto; } .fc-stage { height:clamp(235px,65vw,330px); } .fc-features,.fc-workflow,.fc-solution { margin:0 20px; } .fc-features { gap:10px; padding-bottom:30px; } .fc-feature { padding:14px; } .fc-feature h3 { font-size:15px; } .fc-feature p { font-size:13px; } .fc-workflow ol { grid-template-columns:1fr 1fr; } .fc-solution { grid-template-columns:1fr; } }
+@media(max-width:380px) { .fc-features { grid-template-columns:1fr; } }
+@media(prefers-reduced-motion:reduce) { .fc-landing *, .fc-landing *:before, .fc-landing *:after { animation:none !important; transition:none !important; } }
+html:has(.fc-landing) { scroll-behavior:smooth; }
+@media(prefers-reduced-motion:reduce) { html:has(.fc-landing) { scroll-behavior:auto; } }
+
+.fc-landing main.fc-main { padding:0 !important; }
+
+.fc-dashboard-image { display:block; width:100%; height:auto; }
+.fc-browser { top:20%; }
+.fc-solution-list { padding-left:21px; margin:12px 0; color:#d4e9e1; font-size:14px; line-height:1.6; list-style:decimal; }
+.fc-solution-list li { padding-left:3px; margin:6px 0; }
+.fc-solution-list li::marker { color:#65efba; font-weight:700; }
+
+
+.fc-hospital-logo { width:42px; height:42px; object-fit:contain; background:white; border-radius:50%; padding:2px; }
+.fc-brand .fc-hospital-logo + span { width:32px; height:32px; border-radius:9px; }
+.fc-video-section { display:grid; grid-template-columns:1fr minmax(240px,380px); align-items:center; gap:24px; margin-top:32px; padding:24px; border:1px solid #a5d9c32e; border-radius:18px; background:#10454b; }
+.fc-video-section h3 { font-size:24px; font-weight:700; margin:10px 0; }
+.fc-video-section video { width:100%; max-height:420px; border-radius:12px; background:#03282e; }
+@media(max-width:700px) { .fc-video-section { grid-template-columns:1fr; padding:16px; } .fc-video-section video { max-height:380px; } .fc-hospital-logo { width:34px; height:34px; } .fc-brand { gap:7px; } .fc-brand .fc-hospital-logo + span { display:none; } }
+

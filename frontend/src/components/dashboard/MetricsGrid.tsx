@@ -24,7 +24,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
       {/* Primary Business Impact Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Calls Avoided */}
-        <div className="bg-gradient-to-br from-emerald-500 to-teal-700 text-white rounded-2xl p-5 shadow-sm relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#347c6e] via-[#22675e] to-[#103b38] text-white rounded-2xl p-5 shadow-[0_16px_34px_rgba(16,59,56,.18)] relative overflow-hidden">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
               Manual Calls Avoided
@@ -44,7 +44,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
         </div>
 
         {/* Estimated Time Saved */}
-        <div className="bg-gradient-to-br from-brand-600 to-indigo-700 text-white rounded-2xl p-5 shadow-sm relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#5b8d7b] to-[#2c6057] text-white rounded-2xl p-5 shadow-[0_16px_34px_rgba(42,96,87,.16)] relative overflow-hidden">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-100">
               Estimated Time Saved
@@ -65,7 +65,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
         </div>
 
         {/* Response Rate */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#e1eae6] rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Patient Response Rate
@@ -89,7 +89,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
         </div>
 
         {/* Open Callbacks */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div className="bg-white border border-[#e1eae6] rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Staff Callback Queue

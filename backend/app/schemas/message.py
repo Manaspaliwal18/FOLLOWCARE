@@ -16,7 +16,11 @@ class MessageLogCreate(MessageLogBase):
 class MessageLogResponse(MessageLogBase):
     id: str
     idempotency_key: str
-    sent_at: datetime
+    is_offline_queued: bool = False
+    queue_reason: Optional[str] = None
+    created_at: Optional[datetime] = None
+    sent_at: Optional[datetime] = None
+    delivered_at: Optional[datetime] = None
     patient_name: Optional[str] = None
     patient_phone: Optional[str] = None
 

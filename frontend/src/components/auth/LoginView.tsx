@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Mail, HeartPulse, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Lock, Mail, ShieldAlert, ArrowRight, Activity } from 'lucide-react';
 import { Button } from '../common/Button';
 import { apiClient } from '../../api/client';
 
@@ -8,8 +8,8 @@ interface LoginViewProps {
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
-  const [email, setEmail] = useState('admin@hospital.com');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,28 +27,21 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  const fillCredentials = (userEmail: string, userPass: string) => {
-    setEmail(userEmail);
-    setPassword(userPass);
-  };
-
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 border border-slate-100">
+    <div className="min-h-screen bg-[#0d3432] flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
+      <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 15% 15%, #3c806c 0, transparent 30%), radial-gradient(circle at 85% 80%, #669580 0, transparent 28%)' }} />
+      <div className="relative max-w-md w-full bg-white rounded-[28px] shadow-[0_32px_100px_rgba(0,0,0,.3)] p-7 sm:p-9 border border-white/70">
         <div className="flex items-center space-x-3 mb-6">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
-            <HeartPulse className="w-6 h-6" />
-          </div>
+          <div className="w-[58px] h-[58px] rounded-2xl bg-[#f1f7f3] flex items-center justify-center"><img src="/alokik-hospital-logo.png" alt="Alokik Hospital" className="w-12 h-12 object-contain" /></div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Follow<span className="text-brand-600">Care</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-medium">Hospital Patient Follow-up Automation</p>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Alokik Hospital</h1>
+            <p className="text-xs text-brand-700 font-semibold">FollowCare Patient Follow-up</p>
           </div>
         </div>
+        <p className="text-xs leading-5 text-slate-500 mb-6">S. N. Complex, Airport Road, Transport Nagar, Udaipur, Rajasthan<br />+91 98295 99888 · alokikhospital99@gmail.com</p>
 
         <div className="mb-6">
-          <h2 className="text-lg font-bold text-slate-800">Hospital Staff Portal</h2>
+          <div className="flex items-center gap-2"><Activity className="w-4 h-4 text-brand-600"/><h2 className="text-lg font-bold text-slate-800">Hospital Staff Portal</h2></div>
           <p className="text-xs text-slate-500 mt-0.5">Please sign in with your authorized hospital credentials</p>
         </div>
 
@@ -70,7 +63,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="staff@hospital.com"
-                className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full pl-9 pr-3 py-3 bg-[#f7faf8] border border-[#dce7e2] rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           </div>
@@ -85,7 +78,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full pl-9 pr-3 py-3 bg-[#f7faf8] border border-[#dce7e2] rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           </div>
@@ -102,30 +95,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           </Button>
         </form>
 
-        {/* Quick Demo Credentials for Reviewers */}
-        <div className="mt-6 pt-6 border-t border-slate-100">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-            Quick Sign In Presets:
-          </span>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => fillCredentials('admin@hospital.com', 'Admin@123')}
-              className="p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-left transition-colors"
-            >
-              <div className="font-bold text-slate-800">Admin Account</div>
-              <div className="text-[11px] text-slate-400">admin@hospital.com</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillCredentials('staff@hospital.com', 'Staff@123')}
-              className="p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-left transition-colors"
-            >
-              <div className="font-bold text-slate-800">Staff Account</div>
-              <div className="text-[11px] text-slate-400">staff@hospital.com</div>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

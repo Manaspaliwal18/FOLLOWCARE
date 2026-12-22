@@ -1,116 +1,197 @@
-# FollowCare — Hospital Patient Follow-Up Automation SaaS
+<div align="center">
 
-FollowCare is a focused, clinical SaaS platform designed to eliminate repetitive hospital follow-up calling work. It automates patient outreach when doctor-prescribed follow-up dates arrive, tracks patient responses via a simulated WhatsApp engine, and routes patients needing human assistance directly to a dedicated staff callback triage desk.
+<img src="frontend/public/alokik-hospital-logo.png" width="90" alt="Alokik Hospital logo" />
 
----
+# FollowCare
 
-## 🏥 Architecture & Core Concepts
+### Beyond the Consultation.
 
-### 1. The Core Problem & Solution
-- **The Problem**: Hospital staff manually dial hundreds of discharged or outpatients every day to ask, *"Are you coming for your follow-up with Dr. X?"* Most patients either confirm easily or don't answer, consuming hours of valuable clinical time.
-- **The Solution**: 
-  1. Automated reminder scheduling identifies upcoming prescribed dates.
-  2. Dispatches zero-PHI personalized WhatsApp messages with interactive response buttons.
-  3. Patients who self-confirm are marked **"Manual Call Avoided"**.
-  4. Only patients requesting phone callbacks or appointment rescheduling enter the **Staff Callback Desk**.
+**Hospital Patient Follow-up Management System**
 
-### 2. Healthcare Privacy & Compliance Invariants
-- **Zero-PHI Compliance**: Messages contain **no diagnosis, symptom, or medication names**. Only patient name, doctor name, and date are formatted.
-- **Consent-First Architecture**: Every patient has a `COMMUNICATION_CONSENT` state. If `REVOKED`, the scheduler strictly suppresses reminder generation.
-- **Instant Unsubscribe (STOP)**: When a patient replies `"STOP"` or `"Unsubscribe"`, consent is immediately revoked, and an audit trail entry is recorded.
-- **Strict Idempotency**: Each message computes a deterministic hash key (`follow_up_id:rule:target_date`). The scheduler can run repeatedly without duplicate messages being sent to patients.
-- **Multi-Visit Support**: A single patient can have multiple visits and separate follow-ups over time without cross-contamination.
+Built for Alokik Hospital, Udaipur · A product by Manas Paliwal
+
+[Overview](#overview) · [Watch the walkthrough](#product-walkthrough) · [Quick start](#quick-start) · [Workflow](#how-it-works) · [Deployment](#hospital-deployment)
+
+</div>
 
 ---
 
-## 🛠️ Technology Stack
+## Overview
 
-- **Backend**: Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2.0
-- **Database**: SQLite with Write-Ahead Logging (`PRAGMA journal_mode=WAL`) & enforced foreign keys (`PRAGMA foreign_keys=ON`)
-- **Frontend**: React 18, TypeScript, Tailwind CSS, Lucide React, Recharts
-- **Simulation**: Zero external paid API dependencies — includes an interactive iPhone WhatsApp simulator
+FollowCare helps hospital teams organize prescribed follow-ups, simulate WhatsApp reminders, record patient responses, and manage callback requests from one local workspace.
 
----
+Hospital staff can spend less time manually confirming visits and focus their calls on patients who request assistance.
 
-## 🚀 Quick Start Guide
+## Product walkthrough
 
-### Prerequisites
-- Python 3.11+
-- Node.js LTS (v20+ / v26+)
+Watch the system move from the dashboard through scheduling, patient responses, and the callback desk.
 
-### 1. Launch Both Backend & Frontend in One Command
-From the root `d:\FollowCare` folder, run:
+[![FollowCare dashboard preview](frontend/public/followcare-dashboard.jpg)](frontend/public/followcare-working.mp4)
 
-```powershell
-python run_app.py
+<video controls playsinline width="480" src="frontend/public/followcare-working.mp4">
+  FollowCare product walkthrough
+</video>
+
+**[▶ Watch FollowCare Working](frontend/public/followcare-working.mp4)**
+
+The video is included in the repository at `frontend/public/followcare-working.mp4`. You can also play it on the landing page under **See How It Works**. The walkthrough contains synthetic example data.
+
+## How it works
+
+```text
+Staff signs in
+      |
+      v
+Prescribed follow-up scheduled
+      |
+      v
+Scheduler queues eligible reminders
+      |
+      v
+WhatsApp simulator presents response options
+      |
+      +-- Confirm visit ----------> Manual Call Avoided
+      |
+      +-- Callback / reschedule --> Staff Callback Desk
 ```
 
-This starts:
-- **FastAPI Backend**: [http://127.0.0.1:8000](http://127.0.0.1:8000) (Interactive Swagger Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
-- **Web Dashboard**: [http://localhost:5173](http://localhost:5173)
+1. Register a patient and record communication consent.
+2. Add a prescribed follow-up date.
+3. Select **Run Scheduler Now**, or let the background scheduler evaluate due follow-ups.
+4. Open the WhatsApp simulator to try **1 - I will visit** or request assistance.
+5. Claim and resolve requests in the Staff Callback Desk.
+6. Record physical check-in or no-show separately from a patient's confirmation.
 
----
+## Features
 
-## 🧪 Testing the 15 Required Scenarios
+| Workspace | What it does |
+| --- | --- |
+| Landing page | Introduces FollowCare and provides access to staff login and the dashboard |
+| Dashboard | Shows follow-up activity, confirmations, manual calls avoided, and callback workload |
+| Patients | Manages patient records, consent, and prescribed follow-ups |
+| Follow-ups Queue | Tracks upcoming and due visits, responses, and attendance |
+| WhatsApp Simulator | Demonstrates reminder delivery states and interactive patient replies |
+| Staff Callback Desk | Lets staff claim and resolve callback and rescheduling requests |
+| Settings | Provides hospital configuration and administrative maintenance tools |
 
-The backend includes a comprehensive pytest suite verifying all 15 scenarios:
+**Delivery note:** WhatsApp is simulated locally. FollowCare does not send real WhatsApp or SMS messages through the simulator.
+
+## Quick start
+
+### Requirements
+
+- Python 3.11 or newer
+- Node.js LTS with npm
+- VS Code or another terminal editor
+
+Open the project folder in VS Code. Use two terminals for development.
+
+### Terminal 1 — Backend
+
+From the project root, install Python dependencies if needed, then start FastAPI.
 
 ```powershell
-$env:PYTHONPATH = "D:\FollowCare\backend"
-python -m pytest backend/tests/test_services.py -v
+cd D:\FollowCare
+python -m pip install -r backend/requirements.txt
+python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Scenario Walkthrough in the Web UI:
+- API documentation — [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-| # | Scenario | How to Verify in FollowCare |
-|---|---|---|
-| **1** | **Register Patient** | Go to **Patients** tab $\rightarrow$ Click **"Register New Patient"** $\rightarrow$ Fill name, mobile, doctor, department, and consent. |
-| **2** | **Multiple Follow-ups** | On any patient row, click **"Add Follow-up"** multiple times with different dates and doctors. |
-| **3 & 4** | **Due Today & Upcoming** | Go to **Follow-ups Queue** $\rightarrow$ Toggle segmented buttons between **"Due Today"** and **"Upcoming"**. |
-| **5** | **Generate Reminders** | Click **"Run Scheduler Now"** in the top navigation bar. It scans and delivers reminders to eligible patients. |
-| **6** | **Scheduler Idempotency** | Click **"Run Scheduler Now"** again. Notice the result: `0 reminders sent, N skipped (already sent)`. Zero duplicates! |
-| **7 & 8** | **Opt-Out / Consent Skip** | In the **Patients** table, click the red toggle button to revoke a patient's consent. Run scheduler $\rightarrow$ Notice that patient is skipped with `skipped_opt_out`. |
-| **9 & 10** | **Delivery & Status Toggle** | In the **WhatsApp Simulator**, toggle the message delivery status between `DELIVERED` and `FAILED` to simulate carrier errors. |
-| **11** | **Patient Confirmation** | In the **WhatsApp Simulator**, click **"1 - I will visit"**. Notice the follow-up status turns to `CONFIRMED`, and **Manual Calls Avoided** increments on the Dashboard! |
-| **12** | **Callback Creation** | In the **WhatsApp Simulator**, click **"2 - Please call me"** or type a message. A new ticket immediately appears in the **Callback Desk**! |
-| **13** | **Resolve Callback** | Go to **Callback Desk** $\rightarrow$ Click **"Claim Ticket"** $\rightarrow$ Click **"Resolve Call"** $\rightarrow$ Enter staff call notes and save. |
-| **14** | **Unsubscribe (STOP)** | In the simulator, click **"Reply STOP"**. The patient's consent flips to `REVOKED` and reminders are suppressed. |
-| **15** | **Dashboard Metrics** | Go to **Dashboard** $\rightarrow$ Verify **Manual Calls Avoided**, **Staff Time Saved**, response percentages, and Recharts daily volume curves. |
+### Terminal 2 — Frontend
 
----
+```powershell
+cd D:\FollowCare\frontend
+npm.cmd install
+npm.cmd run dev
+```
 
-## 📁 Directory Structure
+- Open the **Local** URL printed by Vite, usually [http://localhost:5173](http://localhost:5173).
+- If the port is occupied, Vite may choose another port. Keep both terminals open.
+- On Windows, `npm.cmd` also works when PowerShell cannot run `npm.ps1`.
+
+Alternatively, run `python run_app.py` from the project root to launch both development services.
+
+## Hospital deployment
+
+For the offline-first Windows installation:
+
+1. Run `install_hospital.bat` once to install dependencies and build the frontend.
+2. Run `run_hospital.bat` for daily use.
+3. Open [http://localhost:8000](http://localhost:8000).
+
+The built frontend is served by FastAPI on the same port. See [DEPLOYMENT.md](DEPLOYMENT.md) for installation, backups, restoration, and optional Windows startup instructions.
+
+## Technology
+
+| Layer | Stack |
+| --- | --- |
+| Interface | React 18, TypeScript, Vite, Tailwind CSS |
+| Visual components | Lucide React, Recharts |
+| API | Python, FastAPI, Pydantic |
+| Persistence | SQLite, SQLAlchemy |
+| Scheduling | APScheduler |
+
+## Project structure
 
 ```text
 FollowCare/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/endpoints/    # REST endpoints (patients, followups, scheduler, callbacks, simulator, dashboard)
-│   │   ├── core/                # Config and SQLite database session with WAL & FK pragmas
-│   │   ├── models/              # SQLAlchemy 2.0 ORM models (Patient, FollowUp, MessageLog, Response, CallbackTask)
-│   │   ├── schemas/             # Pydantic v2 validation models
-│   │   ├── services/            # Pure domain services (Scheduler, Notification, Response, Callback, Dashboard)
-│   │   ├── db/seed.py           # Realistic fictional dataset generator (20 clinical scenarios)
-│   │   └── main.py              # FastAPI app and APScheduler background runner
-│   ├── tests/test_services.py   # Complete 10-suite unit test covering all 15 scenarios
+│   │   ├── api/              # API routes
+│   │   ├── core/             # Configuration and maintenance
+│   │   ├── db/               # Database initialization and migrations
+│   │   ├── models/           # Database models
+│   │   ├── schemas/          # Request and response models
+│   │   └── services/         # Follow-ups, reminders and callbacks
+│   ├── tests/                # Backend regression tests
 │   └── requirements.txt
 ├── frontend/
-│   ├── src/
-│   │   ├── api/client.ts        # Typed Axios API client
-│   │   ├── components/          # Clean, modular React components
-│   │   │   ├── layout/          # Sidebar, Header with "Run Scheduler" CTA
-│   │   │   ├── dashboard/       # MetricsGrid, VolumeChart (Recharts)
-│   │   │   ├── patients/        # Patient list and registration modal
-│   │   │   ├── followups/       # Follow-up queue with filters and date presets
-│   │   │   ├── callbacks/       # Dedicated staff triage desk and resolution modal
-│   │   │   ├── simulator/       # Interactive iPhone WhatsApp mockup
-│   │   │   └── settings/        # Configurable rules and time saved assumptions
-│   │   ├── types/index.ts       # Shared TypeScript interfaces
-│   │   ├── App.tsx              # Application shell and tab router
-│   │   └── main.tsx
-│   ├── package.json
-│   ├── vite.config.ts
-│   └── tailwind.config.js
-├── run_app.py                   # Single-command launcher for both servers
-└── README.md
+│   ├── public/               # Hospital branding and walkthrough video
+│   └── src/
+│       ├── api/              # API client
+│       └── components/       # Landing page and staff workspace
+├── run_app.py                # Development launcher
+├── install_hospital.bat      # Windows installation
+├── run_hospital.bat          # Daily launch
+└── DEPLOYMENT.md
 ```
+
+## Testing
+
+Run backend tests from the project root:
+
+```powershell
+$env:PYTHONPATH = "$PWD\backend"
+python -m pytest backend/tests -v
+```
+
+Build the frontend:
+
+```powershell
+cd frontend
+npm.cmd run build
+```
+
+For a manual walkthrough, use fictional test records. Schedule a follow-up, run the scheduler, simulate a confirmation, then simulate a callback request and resolve its ticket.
+
+## Data handling
+
+FollowCare stores hospital records locally. Use appropriate access controls and protect database backups. Reminder content is kept minimal, and revoked communication consent suppresses reminders. Keep real patient information out of screenshots, videos, and public repositories.
+
+## Further reading
+
+- [Deployment guide](DEPLOYMENT.md)
+- [Project progress](FOLLOWCARE_PROGRESS.md)
+- [Test report](TEST_REPORT.md)
+- [Changelog](CHANGELOG.md)
+
+---
+
+<div align="center">
+
+**Login. Schedule. Remind. Confirm.**
+
+Built for Alokik Hospital, Udaipur · A product by Manas Paliwal
+
+</div>
