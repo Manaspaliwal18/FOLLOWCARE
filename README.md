@@ -26,7 +26,7 @@ Hospital staff can spend less time manually confirming visits and focus their ca
 
 Watch the system move from the dashboard through scheduling, patient responses, and the callback desk.
 
-[![FollowCare dashboard preview — click to watch](frontend/public/followcare-dashboard.jpg)](https://raw.githubusercontent.com/Manaspaliwal18/FOLLOWCARE/main/frontend/public/followcare-working.mp4)
+[![FollowCare landing page — click to watch the walkthrough](frontend/public/followcare-landing.png)](https://raw.githubusercontent.com/Manaspaliwal18/FOLLOWCARE/main/frontend/public/followcare-working.mp4)
 
 <video controls playsinline width="480" src="https://raw.githubusercontent.com/Manaspaliwal18/FOLLOWCARE/main/frontend/public/followcare-working.mp4">
   FollowCare product walkthrough
