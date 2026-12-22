@@ -26,13 +26,15 @@ Hospital staff can spend less time manually confirming visits and focus their ca
 
 Watch the system move from the dashboard through scheduling, patient responses, and the callback desk.
 
-[![FollowCare dashboard preview](frontend/public/followcare-dashboard.jpg)](frontend/public/followcare-working.mp4)
+[![FollowCare dashboard preview — click to watch](frontend/public/followcare-dashboard.jpg)](https://raw.githubusercontent.com/Manaspaliwal18/FOLLOWCARE/main/frontend/public/followcare-working.mp4)
 
-<video controls playsinline width="480" src="frontend/public/followcare-working.mp4">
+<video controls playsinline width="480" src="https://raw.githubusercontent.com/Manaspaliwal18/FOLLOWCARE/main/frontend/public/followcare-working.mp4">
   FollowCare product walkthrough
 </video>
 
-**[▶ Watch FollowCare Working](frontend/public/followcare-working.mp4)**
+**[▶ Watch FollowCare Working](https://raw.githubusercontent.com/Manaspaliwal18/FOLLOWCARE/main/frontend/public/followcare-working.mp4)** · [Download video](https://github.com/Manaspaliwal18/FOLLOWCARE/raw/refs/heads/main/frontend/public/followcare-working.mp4)
+
+GitHub may not preview the MP4 in its file browser. Use the link above to open the video directly.
 
 The video is included in the repository at `frontend/public/followcare-working.mp4`. You can also play it on the landing page under **See How It Works**. The walkthrough contains synthetic example data.
 
